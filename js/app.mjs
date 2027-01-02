@@ -1,7 +1,8 @@
 // Finance: the page shell, tabs and filters. The server does all the maths (lib/); the page asks and draws.
 
 import { choiceFilter } from "/shared/js/choice-filter.mjs";
-import { showPageError } from "/shared/js/data-states.mjs";
+import { showPageError, loadingState } from "/shared/js/data-states.mjs";
+import { pageTabsView } from "/shared/js/parts.mjs";
 import { ask } from "/shared/js/dialog.mjs";
 import { initFeedback, toast } from "/shared/js/feedback.mjs";
 import { hubNames } from "/shared/js/hub-names.mjs";
@@ -104,10 +105,11 @@ function render() {
     : tab === "paybacks" ? paybacks.view(data, go) : tab === "review" ? lists.reviewView(data, go) : tab === "fixed" ? fixed.view(data, go) : tab === "budget" ? budget.view(data) : tab === "payslips" ? payslips.view(data, go) : tab === "fuel" ? fuel.view(data, go) : tab === "letters" ? letters.view(data, go) : lists.recurringView(data, go);
   // one wrapper: the page reads top to bottom and its sections are not rearranged into columns
   draw(html`<div class="stack">
+    ${pageTabsView(TABS.filter((id) => !FEATURE_TABS.includes(id) || state.features.includes(id)).map((id) => ({ id, text: t(`tabs.${id}`) })), tab, (id) => { state.tab = id; state.open = null; state.page = 0; data = null; importing.reset(); payslips.reset(); fuel.reset(); letters.reset(); load(); }, { label: t("title") })}
     ${state.profile === state.demo ? html`<section class="ui-card ui-card--pad"><p>${t("demoNote")} <button class="btn btn--sm" type="button" @click=${() => goProfile("main")}>${t("startOwn")}</button></p></section>` : ""}
-    <nav class="tabs" aria-label=${t("title")}>${TABS.filter((id) => !FEATURE_TABS.includes(id) || state.features.includes(id)).map((id) => html`<button type="button" class=${`tab${id === tab ? " is-active" : ""}`} aria-current=${id === tab ? "page" : "false"} @click=${() => { state.tab = id; state.open = null; state.page = 0; data = null; importing.reset(); payslips.reset(); fuel.reset(); letters.reset(); load(); }}>${t(`tabs.${id}`)}</button>`)}</nav>
+
     ${["import", "paybacks", "budget", "payslips", "fuel", "letters"].includes(tab) ? "" : filters()}
-    ${busy ? html`<div role="status"><span class="small muted">${t("loading")}</span><div class="meter meter--indeterminate"><div class="meter__fill"></div></div></div>` : ""}
+    ${busy ? loadingState({ label: t("loading") }) : ""}
     ${body}</div>`, app);
 }
 

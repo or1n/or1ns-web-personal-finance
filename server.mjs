@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { serveAppFile } from "../../shared/node/asset-links.mjs";
 import { shield } from "../../shared/node/guard.mjs";
+import { logUnexpected } from "../../shared/node/log.mjs";
 import { guard, isSharedAsset, readJson, send, serveFile } from "../../shared/node/http.mjs";
 import { startMirror, storageRoutes } from "../../shared/node/userdir.mjs";
 import { createStore } from "./lib/db.mjs";
@@ -61,7 +62,10 @@ export const handler = async (req, res) => {
     if (!rel || rel.endsWith("/")) rel += "index.html";
     if (/^(data|lib|tests)\//i.test(rel) || /^package(-lock)?\.json$/i.test(rel) || /^server\.mjs$/i.test(rel)) return send(res, 403, "Forbidden", "text/plain; charset=utf-8");
     return await serveAppFile(req, res, ROOT, rel, SHARED);
-  } catch (e) { return send(res, e.status || 500, { error: e.status ? e.message : "Something went wrong" }); }
+  } catch (e) {
+    if (!e.status) logUnexpected(req, "finance", e);
+    return send(res, e.status || 500, { error: e.status ? e.message : "Something went wrong" });
+  }
 };
 // run on its own, or mounted by the personal suite server (one port for every personal app)
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
